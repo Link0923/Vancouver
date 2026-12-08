@@ -321,30 +321,15 @@
       const pinsBuffer = new GraphicsLayer({ title: "Billboard Pins Buffer" });
       const userPinsLayer = new GraphicsLayer({ title: "User Pins" });
       
-      const zoningClassStyles = [
-        { value: "BCPED", color: "#FF2B18" },
-        { value: "C", color: "#FE731A" },
-        { value: "CD", color: "#FDA315" },
-        { value: "CWD", color: "#F8C823" },
-        { value: "DD", color: "#F7E51B" },
-        { value: "DEOD", color: "#EBFD29" },
-        { value: "FC", color: "#9CFE28" },
-        { value: "FCCDD", color: "#00FE24" },
-        { value: "FM", color: "#48FD24" },
-        { value: "FSD", color: "#B8FE29" },
-        { value: "HA", color: "#1DF6FE" },
-        { value: "I", color: "#2AD7FD" },
-        { value: "IC", color: "#29B9FD" },
-        { value: "M", color: "#5688FD" },
-        { value: "MC", color: "#614BFD" },
-        { value: "R1", color: "#7C13FD" },
-        { value: "R3", color: "#C619FD" },
-        { value: "R4", color: "#FF26FC" },
-        { value: "R5", color: "#FF19A8" },
-        { value: "RA", color: "#FF1C4A" },
-        { value: "RM", color: "#FB5430" },
-        { value: "RR", color: "#E69077" },
-        { value: "RT", color: "#BDBEBE" }
+      const zoningDescStyles = [
+        { value: "Commercial", color: "#FE731A", zones: ["C-1", "C-2", "C-2A", "C-2B", "C-2C", "C-2C1", "C-3A", "C-5", "C-5A", "C-6", "C-7", "C-8", "FC-1", "FC-2"] },
+        { value: "Comprehensive Development", color: "#F8C823", zones: ["BCPED", "CD-1", "CWD", "DD", "DEOD", "FCCDD", "FSD"] },
+        { value: "Historical Area", color: "#1DF6FE", zones: ["HA-1", "HA-1A", "HA-2", "HA-3"] },
+        { value: "Industrial", color: "#5688FD", zones: ["I-1", "I-1A", "I-1B", "I-2", "I-3", "I-4", "IC-1", "IC-2", "IC-3", "M-1", "M-1A", "M-1B", "M-2", "MC-1", "MC-2"] },
+        { value: "Limited Agriculture", color: "#48FD24", zones: ["RA-1"] },
+        { value: "Residential", color: "#C619FD", zones: ["FM-1", "R3-1", "R3-2", "R3-3", "R4-1", "R5-1", "R5-2", "R5-3", "R5-4", "RM-1", "RM-2", "RM-3", "RM-3A", "RM-4", "RM-5", "RM-5A", "RM-5B", "RM-5C", "RM-5D", "RM-6", "RM-7", "RM-7A", "RM-8", "RM-8A", "RM-9", "RM-9A", "RM-9B", "RM-10", "RM-11", "RM-12", "RT-1", "RT-2", "RT-3", "RT-4", "RT-4A", "RT-5", "RT-7", "RT-8", "RT-9", "RT-10", "RT-11"] },
+        { value: "Residential Inclusive", color: "#A80000", zones: ["R1-1"] },
+        { value: "Residential Rental", color: "#E69077", zones: ["RR-2A", "RR-2B", "RR-3B"] }
       ];
 
       const vancouverZoning = [
@@ -378,8 +363,8 @@
           labelsVisible: true,
           renderer: {
             type: "unique-value",
-            field: "ZONECLASS",
-            uniqueValueInfos: zoningClassStyles.map(({ value, color }) => ({
+            field: "ZONEDESC",
+            uniqueValueInfos: zoningDescStyles.map(({ value, color }) => ({
               value,
               symbol: {
                 type: "simple-fill",
@@ -587,14 +572,17 @@
       function renderVancouverZoningLegend() {
         const container = document.getElementById("legendContainer_2");
         
-        container.innerHTML = zoningClassStyles.map(({ value, color }) => {
+        container.innerHTML = zoningDescStyles.map(({ value, color, zones }) => {
           return `
-            <div style="display:flex;align-items:center;margin-bottom:8px;">
-              <span style="display:inline-block;width:22px;height:22px;background:${color};border:1px solid #444;margin-right:8px;"></span>
-              <label style="display:flex;align-items:center;gap:4px;">
-                <input type="checkbox" class="zoning-class-toggle" value="${value}" checked>
-                <span style="font-weight:bold;">${value}</span>
-              </label>
+            <div style="margin-bottom:10px;">
+              <div style="display:flex;align-items:center;">
+                <span style="display:inline-block;width:22px;height:22px;background:${color};border:1px solid #444;margin-right:8px;"></span>
+                <label style="display:flex;align-items:center;gap:4px;">
+                  <input type="checkbox" class="zoning-class-toggle" value="${value}" checked>
+                  <span style="font-weight:bold;">${value}</span>
+                </label>
+              </div>
+              <div style="margin:2px 0 0 30px;font-size:12px;color:#444;">${zones.join(", ")}</div>
             </div>
           `;
         }).join("");
@@ -603,10 +591,10 @@
       }
 
       function updateVancouverZoningDefinitionExpression() {
-        const selectedClasses = Array.from(document.querySelectorAll("#legendContainer_2 .zoning-class-toggle:checked"))
+        const selectedDescs = Array.from(document.querySelectorAll("#legendContainer_2 .zoning-class-toggle:checked"))
           .map(checkbox => checkbox.value);
-        vancouverZoning[0].definitionExpression = selectedClasses.length > 0
-          ? `ZONECLASS IN ('${selectedClasses.join("','")}')`
+        vancouverZoning[0].definitionExpression = selectedDescs.length > 0
+          ? `ZONEDESC IN ('${selectedDescs.join("','")}')`
           : "1=0";
       }
 
@@ -796,8 +784,7 @@
       }
 
       const predefinedZoningCodes = [
-        "C-2", "C-2B", "C-3A", "FC-1", "DD", "M-1", "M-1A", "M-1B", "M-2",
-        "MC-1", "MC-2", "I-1", "I-2", "I-3", "IC-1", "IC-2", "IC-3"
+        "C-2", "C-2B", "C-3A", "FC-1", "DD", "M-1", "M-1A", "M-1B", "M-2", "MC-1", "MC-2", "I-1", "I-2", "I-3", "IC-1", "IC-2", "IC-3", "R1-1",  "RM-1", "RM-2", "RM-3", "RM-3A", "RM-4", "RM-5", "RM-5A", "RM-5B", "RM-5C", "RM-5D", "RM-6", "RM-7", "RM-7A", "RM-8", "RM-8A", "RM-9", "RM-9A", "RM-9B", "RM-10", "RM-11", "RM-12", "RT-1", "RT-2", "RT-3", "RT-4", "RT-4A", "RT-5", "RT-7", "RT-8", "RT-9", "RT-10", "RT-11"
       ];
 
       function applyPredefinedVancouverZoningFilter() {
